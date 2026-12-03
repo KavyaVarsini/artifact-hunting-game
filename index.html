@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ARTIFACT HUNTING — Adventure G0627</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Top HUD Bar (visible during active gameplay states) -->
+    <header id="hud-top" class="hud-top hidden" aria-label="Expedition status">
+      <div class="hud-group hud-level-badge">
+        <span class="hud-kicker" id="hud-level-num">LEVEL 1</span>
+        <span class="hud-title" id="hud-level-name">THE LOST TEMPLE</span>
+      </div>
+
+      <div class="hud-group hud-stats">
+        <div class="hud-pill" title="Remaining expedition time">
+          <span class="hud-label">TIME</span>
+          <span class="hud-value tabular" id="hud-timer">04:00</span>
+        </div>
+        <div class="hud-pill" title="Current expedition score">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value tabular" id="hud-score">0</span>
+        </div>
+        <div class="hud-pill hud-compass-pill" id="hud-compass-pill" title="Compass needle sensitivity">
+          <span class="compass-dot" id="hud-compass-dot"></span>
+          <span class="hud-label" id="hud-compass-text">STEADY</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-hud-sound" class="btn-icon" type="button" title="Toggle Sound">
+          <span id="hud-sound-label">SFX: ON</span>
+        </button>
+        <button id="btn-hud-pause" class="btn-parchment btn-sm" type="button" title="Pause (P / Esc)">
+          Pause
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Play Area: Canvas Stage + Side Expedition Ledger -->
+    <main id="stage-wrapper" class="stage-wrapper">
+      <div id="canvas-frame" class="canvas-frame">
+        <canvas id="game-canvas" width="1280" height="720" aria-label="Artifact Hunting Game Canvas"></canvas>
+
+        <!-- Contextual Tutorial / Event Toast inside top-center of stage without blocking play -->
+        <div id="game-toast" class="game-toast hidden" role="status" aria-live="polite"></div>
+
+        <!-- Mobile Touch Controls (auto-shown on touch/small viewports) -->
+        <div id="mobile-controls" class="mobile-controls hidden" aria-label="Touch controls">
+          <div class="dpad" id="mobile-dpad">
+            <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Move Up">&#9650;</button>
+            <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Move Left">&#9664;</button>
+            <button class="dpad-btn dpad-center" data-action="run" type="button" aria-label="Toggle Run">RUN</button>
+            <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Move Right">&#9654;</button>
+            <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Move Down">&#9660;</button>
+          </div>
+          <div class="touch-actions">
+            <button class="touch-btn" data-action="interact" type="button">Interact<span>[E]</span></button>
+            <button class="touch-btn touch-btn-dig" data-action="dig" type="button">Dig<span>[Space]</span></button>
+            <button class="touch-btn" data-action="map" type="button">Map<span>[M]</span></button>
+            <button class="touch-btn" data-action="inventory" type="button">Bag<span>[I]</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side HUD Ledger (outside canvas, never blocks gameplay) -->
+      <aside id="hud-side" class="hud-side hidden" aria-label="Field ledger">
+        <section class="ledger-card">
+          <h2 class="ledger-heading">Field Objective</h2>
+          <p class="ledger-objective" id="hud-objective">Explore the temple and recover torn map fragments.</p>
+        </section>
+
+        <section class="ledger-card">
+          <div class="ledger-row">
+            <span class="ledger-label">Map Fragments</span>
+            <strong class="ledger-val tabular" id="hud-fragments">0 / 2</strong>
+          </div>
+          <div class="fragment-pips" id="hud-fragment-pips"></div>
+        </section>
+
+        <section class="ledger-card">
+          <div class="ledger-row">
+            <span class="ledger-label">Energy</span>
+            <strong class="ledger-val tabular" id="hud-energy-text">100 / 100</strong>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill meter-energy" id="hud-energy-bar" style="width: 100%"></div>
+          </div>
+
+          <div class="ledger-row mt-sm">
+            <span class="ledger-label">Spade Durability</span>
+            <strong class="ledger-val tabular" id="hud-durability-text">5 / 5</strong>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill meter-durability" id="hud-durability-bar" style="width: 100%"></div>
+          </div>
+        </section>
+
+        <section class="ledger-card ledger-shortcuts">
+          <button id="btn-open-map" class="btn-ledger" type="button">
+            <span>Parchment Map</span>
+            <kbd>M</kbd>
+          </button>
+          <button id="btn-open-inv" class="btn-ledger" type="button">
+            <span>Field Satchel</span>
+            <kbd>I</kbd>
+          </button>
+          <button id="btn-restart-quick" class="btn-ledger btn-ledger-subtle" type="button">
+            <span>Restart Site</span>
+            <kbd>R</kbd>
+          </button>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Bottom HUD Hint Bar -->
+    <footer id="hud-bottom" class="hud-bottom hidden">
+      <div class="hud-hint-box">
+        <span class="hint-tag">FIELD NOTE</span>
+        <span id="hud-hint-text">Use WASD or Arrow keys to move. Hold Shift to run.</span>
+      </div>
+      <div class="hud-controls-legend">
+        <span><kbd>WASD</kbd> Move</span>
+        <span><kbd>Shift</kbd> Run</span>
+        <span><kbd>E</kbd> Interact</span>
+        <span><kbd>Space</kbd> Dig</span>
+        <span><kbd>M</kbd> Map</span>
+        <span><kbd>I</kbd> Satchel</span>
+      </div>
+    </footer>
+
+    <!-- ==================== OVERLAYS ==================== -->
+
+    <!-- 1. MAIN MENU OVERLAY (renders over live animated temple canvas) -->
+    <section id="screen-menu" class="overlay-screen overlay-menu" aria-label="Main Menu">
+      <div class="menu-panel">
+        <div class="menu-emblem">ADVENTURE G0627 &bull; FIELD ARCHIVE</div>
+        <h1 class="game-title">ARTIFACT HUNTING</h1>
+        <p class="game-subtitle">&ldquo;Every Ruin Holds a Secret.&rdquo;</p>
+
+        <div class="best-score-banner">
+          <span>BEST EXPEDITION SCORE</span>
+          <strong id="menu-best-score" class="tabular">0</strong>
+        </div>
+
+        <nav class="menu-buttons" aria-label="Main navigation">
+          <button id="btn-start-adventure" class="btn-primary" type="button">Start Adventure</button>
+          <button id="btn-level-select" class="btn-secondary" type="button">Level Selection</button>
+          <button id="btn-how-to-play" class="btn-secondary" type="button">How to Play</button>
+          <div class="menu-row-split">
+            <button id="btn-settings" class="btn-secondary" type="button">Settings</button>
+            <button id="btn-menu-sound" class="btn-secondary" type="button">Sound: ON</button>
+          </div>
+        </nav>
+      </div>
+    </section>
+
+    <!-- 2. HOW TO PLAY -->
+    <section id="screen-howto" class="overlay-screen hidden" aria-label="How to Play">
+      <div class="parchment-modal modal-wide">
+        <div class="modal-header">
+          <h2>Field Manual — How to Play</h2>
+          <button class="btn-close" data-close="howto" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div class="howto-grid">
+          <article class="howto-block">
+            <h3>1. Explore &amp; Collect</h3>
+            <p>Move with <kbd>WASD</kbd> or <kbd>Arrow Keys</kbd> (hold <kbd>Shift</kbd> to run). Search ruins and shrines for torn map fragments, keys, and supplies using <kbd>E</kbd>.</p>
+          </article>
+          <article class="howto-block">
+            <h3>2. Interpret the Parchment Map</h3>
+            <p>Press <kbd>M</kbd> to inspect collected fragments. Compare drawn landmarks, compass bearings, and pace notes against real ruins to pinpoint the buried relic.</p>
+          </article>
+          <article class="howto-block">
+            <h3>3. Solve Ancient Mechanisms</h3>
+            <p>From Level 2 onward, read carved inscriptions, press stone switches in sequence, turn directional pillars, push heavy blocks, and open floodgates.</p>
+          </article>
+          <article class="howto-block">
+            <h3>4. Excavate &amp; Manage Resources</h3>
+            <p>Stand over disturbed earth and press <kbd>Space</kbd> to dig. Wrong digs waste spade durability, energy, and time. Use Rations and Whetstones in your Satchel (<kbd>I</kbd>).</p>
+          </article>
+        </div>
+        <div class="howto-footer-note">
+          <strong>Winning &amp; Losing:</strong> Recover the main artifact before the timer expires, your energy reaches zero, or your spade breaks. Earn up to 3 Stars through speed, accuracy, and bonus treasures.
+        </div>
+        <div class="modal-actions">
+          <button id="btn-howto-back" class="btn-primary" type="button">Return to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. LEVEL SELECTION -->
+    <section id="screen-levels" class="overlay-screen hidden" aria-label="Level Selection">
+      <div class="parchment-modal modal-wide">
+        <div class="modal-header">
+          <h2>Expedition Sites — Level Selection</h2>
+          <button class="btn-close" data-close="levels" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div id="level-cards-grid" class="level-cards-grid"></div>
+        <div class="modal-actions">
+          <button id="btn-levels-back" class="btn-secondary" type="button">Back to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SETTINGS -->
+    <section id="screen-settings" class="overlay-screen hidden" aria-label="Settings">
+      <div class="parchment-modal modal-narrow">
+        <div class="modal-header">
+          <h2>Expedition Settings</h2>
+          <button class="btn-close" data-close="settings" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-item">
+            <label for="setting-sound-toggle">Audio Effects</label>
+            <button id="setting-sound-toggle" class="btn-parchment" type="button">ON</button>
+          </div>
+          <div class="setting-item">
+            <label for="setting-volume">Master Volume (<span id="setting-volume-val">75%</span>)</label>
+            <input id="setting-volume" type="range" min="0" max="100" value="75" />
+          </div>
+          <div class="setting-item">
+            <label for="setting-touch-toggle">On-Screen Touch Controls</label>
+            <button id="setting-touch-toggle" class="btn-parchment" type="button">AUTO</button>
+          </div>
+          <div class="setting-item setting-danger">
+            <div>
+              <strong>Reset Saved Progress</strong>
+              <p class="setting-desc">Clears unlocked levels, stars, and high scores.</p>
+            </div>
+            <button id="btn-reset-save" class="btn-danger" type="button">Reset</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-settings-back" class="btn-primary" type="button">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. LEVEL INTRODUCTION -->
+    <section id="screen-intro" class="overlay-screen hidden" aria-label="Level Briefing">
+      <div class="parchment-modal modal-medium">
+        <div class="intro-kicker" id="intro-kicker">SITE I &bull; EASY</div>
+        <h2 class="intro-title" id="intro-title">THE LOST TEMPLE</h2>
+        <p class="intro-lore" id="intro-lore"></p>
+        <div class="intro-meta">
+          <div><span>Target Artifact</span><strong id="intro-artifact">Golden Temple Relic</strong></div>
+          <div><span>Map Fragments</span><strong id="intro-fragments">2 Fragments</strong></div>
+          <div><span>Time Limit</span><strong id="intro-time">04:00</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-intro-menu" class="btn-secondary" type="button">Level Select</button>
+          <button id="btn-begin-level" class="btn-primary" type="button">Begin Expedition</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. MAP VIEW (PARCHMENT INTERFACE) -->
+    <section id="screen-map" class="overlay-screen hidden" aria-label="Parchment Map">
+      <div class="parchment-modal modal-map">
+        <div class="modal-header">
+          <div>
+            <h2>Archaeological Survey Map</h2>
+            <p class="map-subtitle" id="map-subtitle">Combine collected fragments and match landmarks to locate the excavation site.</p>
+          </div>
+          <button id="btn-close-map" class="btn-close" type="button" aria-label="Close Map">&times;</button>
+        </div>
+        <div class="map-workspace">
+          <div class="map-canvas-wrap">
+            <canvas id="map-canvas" width="760" height="440"></canvas>
+          </div>
+          <aside class="map-clues-panel">
+            <h3>Surveyor's Notes</h3>
+            <div id="map-clues-list" class="map-clues-list"></div>
+            <div class="map-legend">
+              <div><span class="leg-pin"></span> Your Current Position</div>
+              <div><span class="leg-landmark"></span> Ruin Landmark</div>
+              <div><span class="leg-bearing"></span> Survey Bearing Clue</div>
+            </div>
+          </aside>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-map-return" class="btn-primary" type="button">Close Map [M]</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. INVENTORY VIEW -->
+    <section id="screen-inventory" class="overlay-screen hidden" aria-label="Field Satchel Inventory">
+      <div class="parchment-modal modal-wide">
+        <div class="modal-header">
+          <h2>Explorer's Satchel</h2>
+          <button id="btn-close-inv" class="btn-close" type="button" aria-label="Close Inventory">&times;</button>
+        </div>
+        <div class="inventory-layout">
+          <div id="inventory-grid" class="inventory-grid" role="list"></div>
+          <aside id="inventory-inspector" class="inventory-inspector">
+            <div id="inv-inspect-icon" class="inv-inspect-icon"></div>
+            <h3 id="inv-inspect-name">Select an item</h3>
+            <p id="inv-inspect-status" class="inv-status-badge"></p>
+            <p id="inv-inspect-desc" class="inv-inspect-desc">Choose an item from your satchel to inspect its history, condition, or use supplies.</p>
+            <button id="btn-inv-use" class="btn-primary hidden" type="button">Use Item</button>
+          </aside>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-inv-return" class="btn-secondary" type="button">Return to Field [I]</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. PAUSE MENU -->
+    <section id="screen-pause" class="overlay-screen hidden" aria-label="Paused">
+      <div class="parchment-modal modal-narrow">
+        <h2 class="center-title">Expedition Paused</h2>
+        <p class="center-sub">Your field timer is halted.</p>
+        <div class="pause-actions">
+          <button id="btn-pause-resume" class="btn-primary" type="button">Resume</button>
+          <button id="btn-pause-restart" class="btn-secondary" type="button">Restart Level</button>
+          <button id="btn-pause-sound" class="btn-secondary" type="button">Sound: ON</button>
+          <button id="btn-pause-menu" class="btn-secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. LEVEL COMPLETED -->
+    <section id="screen-complete" class="overlay-screen hidden" aria-label="Level Completed">
+      <div class="parchment-modal modal-medium">
+        <div class="complete-kicker">ARTIFACT UNCOVERED</div>
+        <div id="complete-artifact-art" class="artifact-showcase"></div>
+        <h2 id="complete-artifact-name" class="center-title">Golden Temple Relic</h2>
+        <p id="complete-artifact-desc" class="artifact-lore"></p>
+
+        <div id="complete-stars" class="stars-row" aria-label="Stars earned"></div>
+
+        <div class="summary-grid">
+          <div><span>Level Score</span><strong id="complete-score" class="tabular">0</strong></div>
+          <div><span>Total Score</span><strong id="complete-total-score" class="tabular">0</strong></div>
+          <div><span>Best Score</span><strong id="complete-best-score" class="tabular">0</strong></div>
+          <div><span>Completion Time</span><strong id="complete-time" class="tabular">00:00</strong></div>
+        </div>
+        <p id="complete-star-note" class="star-note"></p>
+
+        <div class="modal-actions">
+          <button id="btn-complete-replay" class="btn-secondary" type="button">Replay</button>
+          <button id="btn-complete-menu" class="btn-secondary" type="button">Main Menu</button>
+          <button id="btn-complete-next" class="btn-primary" type="button">Next Level</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. GAME OVER -->
+    <section id="screen-gameover" class="overlay-screen hidden" aria-label="Game Over">
+      <div class="parchment-modal modal-narrow">
+        <div class="gameover-kicker">EXPEDITION FAILED</div>
+        <h2 class="center-title">Lost in the Ruins</h2>
+        <p id="gameover-reason" class="gameover-reason">Time expired before recovering the artifact.</p>
+        <div class="summary-grid summary-two">
+          <div><span>Final Score</span><strong id="gameover-score" class="tabular">0</strong></div>
+          <div><span>Best Score</span><strong id="gameover-best" class="tabular">0</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-gameover-menu" class="btn-secondary" type="button">Main Menu</button>
+          <button id="btn-gameover-retry" class="btn-primary" type="button">Retry Site</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. FINAL VICTORY -->
+    <section id="screen-victory" class="overlay-screen hidden" aria-label="Final Victory">
+      <div class="parchment-modal modal-wide">
+        <div class="complete-kicker">ALL FOUR EXPEDITIONS COMPLETE</div>
+        <h2 class="victory-headline">THE LEGEND HAS BEEN UNCOVERED!</h2>
+        <p class="victory-sub">Every lost site has yielded its secret. Your archaeological ledger now preserves all four relics of the ancient world.</p>
+
+        <div id="victory-artifacts-row" class="victory-artifacts-row"></div>
+
+        <div class="summary-grid">
+          <div><span>Total Score</span><strong id="victory-total-score" class="tabular">0</strong></div>
+          <div><span>Total Stars</span><strong id="victory-total-stars" class="tabular">0 / 12</strong></div>
+          <div><span>Bonus Treasures</span><strong id="victory-bonus-count" class="tabular">0</strong></div>
+          <div><span>Best Total Time</span><strong id="victory-best-time" class="tabular">00:00</strong></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-victory-menu" class="btn-secondary" type="button">Main Menu</button>
+          <button id="btn-victory-again" class="btn-primary" type="button">Play Again</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modular ES6+ Scripts (classic deferred order works seamlessly on both file:// and HTTP) -->
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/collision.js"></script>
+  <script defer src="js/inventory.js"></script>
+  <script defer src="js/fragments.js"></script>
+  <script defer src="js/map.js"></script>
+  <script defer src="js/excavation.js"></script>
+  <script defer src="js/puzzles.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/player.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>

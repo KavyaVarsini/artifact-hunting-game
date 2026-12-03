@@ -1,0 +1,14 @@
+{
+  "engine": "WebAudioAPI",
+  "patches": {
+    "footstep": "Filtered white noise burst (480-640Hz lowpass, 55ms)",
+    "mapCollect": "Bandpass parchment sweep + C5/E5 triangle chime",
+    "mapOpen": "Bandpass paper unfold + sine swell",
+    "dig": "620Hz bandpass dirt crunch + 135->75Hz shovel thud",
+    "switchActivate": "520Hz stone click + 260->310Hz lock pulse",
+    "doorOpen": "260Hz stone rumble + 110->82Hz slide + G4 chime",
+    "artifactDiscovery": "Pentatonic brass/triangle cascade G4-B4-D5-G5-B5",
+    "victory": "Major arpeggio C5-E5-G5-C6",
+    "gameOver": "Descending cadence E4-D4-C4-G3"
+  }
+}
