@@ -47,22 +47,22 @@
 
         <!-- Contextual Tutorial / Event Toast inside top-center of stage without blocking play -->
         <div id="game-toast" class="game-toast hidden" role="status" aria-live="polite"></div>
+      </div>
 
-        <!-- Mobile Touch Controls (auto-shown on touch/small viewports) -->
-        <div id="mobile-controls" class="mobile-controls hidden" aria-label="Touch controls">
-          <div class="dpad" id="mobile-dpad">
-            <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Move Up">&#9650;</button>
-            <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Move Left">&#9664;</button>
-            <button class="dpad-btn dpad-center" data-action="run" type="button" aria-label="Toggle Run">RUN</button>
-            <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Move Right">&#9654;</button>
-            <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Move Down">&#9660;</button>
-          </div>
-          <div class="touch-actions">
-            <button class="touch-btn" data-action="interact" type="button">Interact<span>[E]</span></button>
-            <button class="touch-btn touch-btn-dig" data-action="dig" type="button">Dig<span>[Space]</span></button>
-            <button class="touch-btn" data-action="map" type="button">Map<span>[M]</span></button>
-            <button class="touch-btn" data-action="inventory" type="button">Bag<span>[I]</span></button>
-          </div>
+      <!-- Mobile Touch Controls (docked below canvas on mobile so gameplay is never obscured) -->
+      <div id="mobile-controls" class="mobile-controls hidden" aria-label="Touch controls">
+        <div class="dpad" id="mobile-dpad">
+          <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Move Up">&#9650;</button>
+          <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Move Left">&#9664;</button>
+          <button class="dpad-btn dpad-center" data-action="run" type="button" aria-label="Toggle Run">RUN</button>
+          <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Move Right">&#9654;</button>
+          <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Move Down">&#9660;</button>
+        </div>
+        <div class="touch-actions">
+          <button class="touch-btn" data-action="interact" type="button">Interact<span>[E]</span></button>
+          <button class="touch-btn touch-btn-dig" data-action="dig" type="button">Dig<span>[Space]</span></button>
+          <button class="touch-btn" data-action="map" type="button">Map<span>[M]</span></button>
+          <button class="touch-btn" data-action="inventory" type="button">Bag<span>[I]</span></button>
         </div>
       </div>
 

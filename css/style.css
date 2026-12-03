@@ -1234,8 +1234,8 @@ button {
 /* ==================== MOBILE TOUCH CONTROLS ==================== */
 
 .mobile-controls {
-  position: absolute;
-  inset: auto 10px 10px 10px;
+  position: fixed;
+  inset: auto 16px 46px 16px;
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
@@ -1246,13 +1246,13 @@ button {
 .dpad {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: repeat(3, 44px);
-  grid-template-rows: repeat(3, 44px);
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(3, 42px);
   gap: 4px;
 }
 
 .dpad-btn {
-  background: rgba(29, 25, 20, 0.76);
+  background: rgba(29, 25, 20, 0.88);
   color: var(--parchment);
   border: 1px solid var(--sandstone-dim);
   border-radius: 6px;
@@ -1268,15 +1268,15 @@ button {
 
 .dpad-up { grid-column: 2; grid-row: 1; }
 .dpad-left { grid-column: 1; grid-row: 2; }
-.dpad-center { grid-column: 2; grid-row: 2; font-size: 0.68rem; }
+.dpad-center { grid-column: 2; grid-row: 2; font-size: 0.66rem; }
 .dpad-right { grid-column: 3; grid-row: 2; }
 .dpad-down { grid-column: 2; grid-row: 3; }
 
 .touch-actions {
   pointer-events: auto;
   display: grid;
-  grid-template-columns: repeat(2, 64px);
-  gap: 8px;
+  grid-template-columns: repeat(2, 66px);
+  gap: 7px;
 }
 
 .touch-btn {
@@ -1284,8 +1284,8 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 52px;
-  background: rgba(29, 25, 20, 0.8);
+  height: 50px;
+  background: rgba(29, 25, 20, 0.9);
   color: var(--parchment);
   border: 1px solid var(--sandstone);
   border-radius: 8px;
@@ -1300,17 +1300,47 @@ button {
 }
 
 .touch-btn-dig {
-  background: rgba(142, 103, 34, 0.86);
+  background: rgba(142, 103, 34, 0.92);
   border-color: var(--gold-bright);
 }
 
 /* ==================== RESPONSIVE BREAKPOINTS ==================== */
 
 @media (max-width: 1024px) {
+  .app-shell {
+    height: 100dvh;
+    overflow-y: auto;
+  }
+
   .stage-wrapper {
     flex-direction: column;
+    justify-content: flex-start;
     padding: 6px 8px;
-    gap: 6px;
+    gap: 8px;
+  }
+
+  .canvas-frame {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+  }
+
+  .canvas-frame #game-canvas {
+    width: 100%;
+    height: auto;
+  }
+
+  /* Dock mobile controls cleanly BELOW the canvas so 0% of the game world is covered */
+  .mobile-controls {
+    position: static;
+    width: 100%;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, #27211a 0%, #1c1813 100%);
+    border: 1px solid var(--warm-brown);
+    border-radius: var(--radius-sm);
+    pointer-events: auto;
   }
 
   .hud-side {
@@ -1320,10 +1350,11 @@ button {
     flex-direction: row;
     flex-wrap: wrap;
     overflow-y: visible;
+    gap: 6px;
   }
 
   .ledger-card {
-    flex: 1 1 180px;
+    flex: 1 1 165px;
     padding: 7px 10px;
   }
 
@@ -1345,6 +1376,7 @@ button {
 @media (max-width: 720px) {
   .hud-top {
     padding: 6px 10px;
+    gap: 6px;
     flex-wrap: wrap;
   }
 
@@ -1354,6 +1386,26 @@ button {
 
   .hud-pill {
     padding: 4px 8px;
+    font-size: 0.85rem;
+  }
+
+  .dpad {
+    grid-template-columns: repeat(3, 38px);
+    grid-template-rows: repeat(3, 38px);
+  }
+
+  .touch-actions {
+    grid-template-columns: repeat(2, 60px);
+    gap: 6px;
+  }
+
+  .touch-btn {
+    height: 46px;
+    font-size: 0.75rem;
+  }
+
+  .ledger-shortcuts {
+    display: none;
   }
 
   .howto-grid,
@@ -1370,5 +1422,37 @@ button {
   .overlay-menu {
     justify-content: center;
     padding-left: 18px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .stage-wrapper {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .canvas-frame {
+    flex: 1 1 auto;
+    height: 100%;
+    width: auto;
+  }
+
+  .canvas-frame #game-canvas {
+    width: auto;
+    height: 100%;
+  }
+
+  .mobile-controls {
+    position: fixed;
+    inset: auto 10px 36px 10px;
+    width: auto;
+    background: transparent;
+    border: none;
+    padding: 0;
+    pointer-events: none;
+  }
+
+  .hud-side {
+    display: none;
   }
 }
