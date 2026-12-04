@@ -392,21 +392,34 @@
       callbacks.onToast(`${reasonText} (-18 Energy, -100 pts)`);
     }
 
-    getNearestPrompt(player, levelState, fragmentManager, excavation) {
+    getNearestTarget(player, levelState, fragmentManager, excavation) {
       const px = player.x;
       const py = player.y;
       const range = 48;
 
       const digZone = excavation.findNearestZone(player, levelState);
       if (digZone) {
-        return 'Disturbed earth — Press [Space] to excavate';
+        const c = AH.Collision.tileCenter(digZone.col, digZone.row);
+        return {
+          kind: 'dig',
+          badge: 'DIG [Space]',
+          x: c.x,
+          y: c.y,
+          text: 'Disturbed earth — Press [Space] to excavate'
+        };
       }
 
       for (const frag of fragmentManager.getAll()) {
         if (!frag.collected) {
           const c = AH.Collision.tileCenter(frag.col, frag.row);
           if (AH.Collision.distance(px, py, c.x, c.y) <= range) {
-            return `Press [E] to collect ${frag.title}`;
+            return {
+              kind: 'interact',
+              badge: '[E] TAKE',
+              x: c.x,
+              y: c.y,
+              text: `Press [E] to collect ${frag.title}`
+            };
           }
         }
       }
@@ -416,7 +429,13 @@
           if (!p.collected) {
             const c = AH.Collision.tileCenter(p.col, p.row);
             if (AH.Collision.distance(px, py, c.x, c.y) <= range) {
-              return `Press [E] to take ${p.name}`;
+              return {
+                kind: 'interact',
+                badge: '[E] TAKE',
+                x: c.x,
+                y: c.y,
+                text: `Press [E] to take ${p.name}`
+              };
             }
           }
         }
@@ -427,7 +446,13 @@
           if (!d.open && d.requiresKey) {
             const c = AH.Collision.tileCenter(d.col, d.row);
             if (AH.Collision.distance(px, py, c.x, c.y) <= range + 6) {
-              return `Locked ${d.label || 'Door'} — Press [E] with Ancient Key`;
+              return {
+                kind: 'interact',
+                badge: '[E] UNLOCK',
+                x: c.x,
+                y: c.y,
+                text: `Locked ${d.label || 'Door'} — Press [E] with Ancient Key`
+              };
             }
           }
         }
@@ -437,7 +462,13 @@
         for (const s of levelState.switches) {
           const c = AH.Collision.tileCenter(s.col, s.row);
           if (AH.Collision.distance(px, py, c.x, c.y) <= range) {
-            return `Press [E] to step on ${s.label} stone switch`;
+            return {
+              kind: 'interact',
+              badge: '[E] PRESS',
+              x: c.x,
+              y: c.y,
+              text: `Press [E] to step on ${s.label} stone switch`
+            };
           }
         }
       }
@@ -446,7 +477,13 @@
         for (const r of levelState.rotators) {
           const c = AH.Collision.tileCenter(r.col, r.row);
           if (AH.Collision.distance(px, py, c.x, c.y) <= range + 4) {
-            return `Press [E] to rotate ${r.label} (facing ${r.dir})`;
+            return {
+              kind: 'interact',
+              badge: `[E] TURN (${r.dir})`,
+              x: c.x,
+              y: c.y,
+              text: `Press [E] to rotate ${r.label} (facing ${r.dir})`
+            };
           }
         }
       }
@@ -455,7 +492,13 @@
         for (const l of levelState.levers) {
           const c = AH.Collision.tileCenter(l.col, l.row);
           if (AH.Collision.distance(px, py, c.x, c.y) <= range) {
-            return `Press [E] to pull ${l.label}`;
+            return {
+              kind: 'interact',
+              badge: '[E] PULL',
+              x: c.x,
+              y: c.y,
+              text: `Press [E] to pull ${l.label}`
+            };
           }
         }
       }
@@ -464,7 +507,13 @@
         for (const b of levelState.blocks) {
           const c = AH.Collision.tileCenter(b.col, b.row);
           if (AH.Collision.distance(px, py, c.x, c.y) <= range + 4) {
-            return 'Press [E] to push stone block';
+            return {
+              kind: 'interact',
+              badge: '[E] PUSH',
+              x: c.x,
+              y: c.y,
+              text: 'Press [E] to push stone block'
+            };
           }
         }
       }
@@ -474,12 +523,23 @@
           if (!lm.inscription) continue;
           const c = AH.Collision.tileCenter(lm.col, lm.row);
           if (AH.Collision.distance(px, py, c.x, c.y) <= range + 8) {
-            return `Press [E] to read ${lm.label} inscription`;
+            return {
+              kind: 'interact',
+              badge: '[E] READ',
+              x: c.x,
+              y: c.y,
+              text: `Press [E] to read ${lm.label} inscription`
+            };
           }
         }
       }
 
       return null;
+    }
+
+    getNearestPrompt(player, levelState, fragmentManager, excavation) {
+      const target = this.getNearestTarget(player, levelState, fragmentManager, excavation);
+      return target ? target.text : null;
     }
   }
 

@@ -17,7 +17,13 @@
     document.getElementById('btn-start-adventure').addEventListener('click', () => {
       audio.playUiClick();
       const targetLevel = Math.min(4, storage.data.unlockedLevel || 1);
-      game.prepareLevel(targetLevel);
+      if (!storage.hasSeenDemo()) {
+        game.demoAutoStart = true;
+        game.demoTime = 0;
+        game.setState('DEMO');
+      } else {
+        game.prepareLevel(targetLevel);
+      }
     });
 
     document.getElementById('btn-level-select').addEventListener('click', () => {
@@ -28,6 +34,51 @@
     document.getElementById('btn-how-to-play').addEventListener('click', () => {
       audio.playUiClick();
       game.setState('HOWTO');
+    });
+
+    document.getElementById('btn-watch-demo').addEventListener('click', () => {
+      audio.playUiClick();
+      game.demoAutoStart = false;
+      game.demoTime = 0;
+      game.setState('DEMO');
+    });
+
+    document.getElementById('btn-howto-demo').addEventListener('click', () => {
+      audio.playUiClick();
+      game.demoAutoStart = false;
+      game.demoTime = 0;
+      game.setState('DEMO');
+    });
+
+    document.getElementById('btn-demo-close').addEventListener('click', () => {
+      audio.playUiClick();
+      storage.markDemoSeen();
+      if (game.demoAutoStart) {
+        game.demoAutoStart = false;
+        game.prepareLevel(Math.min(4, storage.data.unlockedLevel || 1));
+      } else {
+        game.setState('MENU');
+      }
+    });
+
+    document.getElementById('btn-demo-replay').addEventListener('click', () => {
+      audio.playUiClick();
+      game.demoTime = 0;
+    });
+
+    document.getElementById('btn-demo-start').addEventListener('click', () => {
+      audio.playUiClick();
+      storage.markDemoSeen();
+      game.demoAutoStart = false;
+      game.prepareLevel(Math.min(4, storage.data.unlockedLevel || 1));
+    });
+
+    document.querySelectorAll('.demo-step-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        audio.playUiClick();
+        const step = Number(btn.getAttribute('data-demo-step')) || 0;
+        game.demoTime = step * 4.5 + 0.05;
+      });
     });
 
     document.getElementById('btn-settings').addEventListener('click', () => {
@@ -210,6 +261,12 @@
       if (game.state === 'INTRO' && (code === 'Enter' || code === 'Space')) {
         audio.playUiClick();
         game.beginPreparedLevel();
+        return;
+      }
+
+      if (game.state === 'DEMO' && (code === 'Escape' || code === 'Enter' || code === 'Space')) {
+        audio.playUiClick();
+        document.getElementById('btn-demo-start').click();
         return;
       }
 

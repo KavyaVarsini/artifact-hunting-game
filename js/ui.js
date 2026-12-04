@@ -43,6 +43,7 @@
         screens: {
           MENU: document.getElementById('screen-menu'),
           HOWTO: document.getElementById('screen-howto'),
+          DEMO: document.getElementById('screen-demo'),
           LEVELS: document.getElementById('screen-levels'),
           SETTINGS: document.getElementById('screen-settings'),
           INTRO: document.getElementById('screen-intro'),
@@ -97,8 +98,24 @@
         victoryTotalScore: document.getElementById('victory-total-score'),
         victoryTotalStars: document.getElementById('victory-total-stars'),
         victoryBonusCount: document.getElementById('victory-bonus-count'),
-        victoryBestTime: document.getElementById('victory-best-time')
+        victoryBestTime: document.getElementById('victory-best-time'),
+
+        demoCaption: document.getElementById('demo-caption'),
+        demoStepPills: Array.from(document.querySelectorAll('.demo-step-pill'))
       };
+    }
+
+    updateDemoUI(stepIndex) {
+      const captions = [
+        'Step 1: Walk up to a glowing scroll and press [E] (or Interact) to collect map fragments.',
+        'Step 2: Open your Parchment Map [M]. Trace the dashed lines from landmarks to see where they cross.',
+        'Step 3: Walk to that crossing dirt mound and press [Space] (or Dig) to uncover the ancient relic!'
+      ];
+      const idx = Math.max(0, Math.min(2, stepIndex));
+      this.els.demoCaption.textContent = captions[idx];
+      this.els.demoStepPills.forEach((pill, i) => {
+        pill.classList.toggle('active', i === idx);
+      });
     }
 
     setStateScreen(state) {

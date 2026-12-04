@@ -89,6 +89,9 @@
 
       this.lastTimestamp = 0;
       this.globalTime = 0;
+      this.demoTime = 0;
+      this.demoCanvas = document.getElementById('demo-canvas');
+      this.demoAutoStart = false;
     }
 
     startLoop() {
@@ -295,6 +298,11 @@
         if (p.life <= 0) this.particles.splice(i, 1);
       }
 
+      if (this.state === 'DEMO') {
+        this.demoTime = (this.demoTime + dt) % 13.5;
+        return;
+      }
+
       if (this.state !== 'PLAYING' || !this.levelState) return;
 
       // Artifact discovery showcase delay before modal
@@ -363,6 +371,7 @@
       if (
         this.state === 'MENU' ||
         this.state === 'HOWTO' ||
+        this.state === 'DEMO' ||
         this.state === 'LEVELS' ||
         this.state === 'SETTINGS' ||
         this.state === 'INTRO' ||
@@ -371,6 +380,10 @@
         this.renderMainMenuScene(ctx);
       } else if (this.levelState) {
         this.renderWorld(ctx, this.levelState);
+      }
+
+      if (this.state === 'DEMO' && this.demoCanvas) {
+        this.renderDemoScene(this.demoCanvas, this.demoTime);
       }
 
       // Draw floating dust motes & gameplay particles
@@ -923,9 +936,303 @@
         }
       }
 
-      // 10. Explorer Player + Digging Progress
+      // 10. Explorer Player + Digging Progress + Floating Action Prompt
       this.player.draw(ctx, lvl.artifact.color);
       this.excavation.drawProgress(ctx, this.player);
+      if (this.state === 'PLAYING' && this.pendingVictoryTimer <= 0 && !this.excavation.activeDig) {
+        this.drawFloatingPrompt(ctx, lvl);
+      }
+    }
+
+    drawFloatingPrompt(ctx, lvl) {
+      const target = this.puzzles.getNearestTarget(this.player, lvl, this.fragmentManager, this.excavation);
+      if (!target) return;
+
+      const bob = Math.sin(this.globalTime * 5) * 2.5;
+      const px = Math.max(58, Math.min(1222, target.x));
+      const py = Math.max(28, target.y - 28 + bob);
+      const isDig = target.kind === 'dig';
+
+      ctx.save();
+      ctx.font = 'bold 11px "Trebuchet MS", sans-serif';
+      const textW = ctx.measureText(target.badge).width;
+      const boxW = textW + 16;
+      const boxH = 22;
+
+      ctx.fillStyle = isDig ? 'rgba(142, 103, 34, 0.95)' : 'rgba(29, 25, 20, 0.92)';
+      ctx.strokeStyle = isDig ? '#f2d080' : '#c89d47';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(px - boxW * 0.5, py - boxH, boxW, boxH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pointer triangle
+      ctx.fillStyle = isDig ? '#f2d080' : '#c89d47';
+      ctx.beginPath();
+      ctx.moveTo(px - 4, py);
+      ctx.lineTo(px + 4, py);
+      ctx.lineTo(px, py + 5);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = isDig ? '#19120a' : '#efe2c4';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(target.badge, px, py - boxH * 0.5 + 0.5);
+      ctx.restore();
+    }
+
+    renderDemoScene(canvas, timeSec) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const scene = Math.min(2, Math.floor(timeSec / 4.5));
+      const localT = timeSec - scene * 4.5; // 0..4.5s
+
+      this.ui.updateDemoUI(scene);
+      ctx.clearRect(0, 0, w, h);
+
+      if (scene === 0 || scene === 2) {
+        // Draw temple courtyard tiles
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 19; c++) {
+            const x = c * 40;
+            const y = r * 40;
+            const isBorder = r === 0 || r === 8 || c === 0 || c === 18;
+            ctx.fillStyle = isBorder ? '#2d4128' : (r + c) % 2 === 0 ? '#b89f72' : '#ae9568';
+            ctx.fillRect(x, y, 40, 40);
+            if (!isBorder) {
+              ctx.strokeStyle = 'rgba(36, 27, 19, 0.14)';
+              ctx.strokeRect(x, y, 40, 40);
+            }
+          }
+        }
+      }
+
+      const demoExplorer = new AH.Player(0, 0);
+
+      if (scene === 0) {
+        // Scene 1: Walk to scroll & press [E]
+        const scrollX = 480;
+        const scrollY = 185;
+        const walkPct = Math.min(1, localT / 1.6);
+        const ex = 210 + (scrollX - 55 - 210) * walkPct;
+        const ey = 215 + (scrollY - 215) * walkPct;
+        const collected = localT >= 2.9;
+
+        // Scroll
+        if (!collected) {
+          const bob = Math.sin(localT * 4) * 3;
+          ctx.save();
+          ctx.translate(scrollX, scrollY + bob);
+          ctx.fillStyle = 'rgba(200, 157, 71, 0.35)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#efe2c4';
+          ctx.strokeStyle = '#5a3b14';
+          ctx.lineWidth = 2;
+          ctx.fillRect(-12, -14, 24, 28);
+          ctx.strokeRect(-12, -14, 24, 28);
+          ctx.strokeStyle = '#8f3427';
+          ctx.beginPath();
+          ctx.moveTo(-6, -6);
+          ctx.lineTo(6, 2);
+          ctx.lineTo(-2, 8);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Explorer
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.scale(1.4, 1.4);
+        demoExplorer.animTime = localT * 1.4;
+        demoExplorer.facing = 'right';
+        demoExplorer.isMoving = walkPct < 1;
+        demoExplorer.state = localT >= 2.6 && localT < 3.2 ? 'collect' : walkPct < 1 ? 'walk' : 'idle';
+        demoExplorer.draw(ctx);
+        ctx.restore();
+
+        // Floating [E] badge
+        if (walkPct >= 0.9 && !collected) {
+          const pulse = localT >= 2.5 ? 1.12 : 1;
+          ctx.save();
+          ctx.translate(scrollX, scrollY - 40);
+          ctx.scale(pulse, pulse);
+          ctx.fillStyle = '#1d1b18';
+          ctx.strokeStyle = '#dfb65d';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-42, -14, 84, 26, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#efe2c4';
+          ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('[E] TAKE', 0, 4);
+          ctx.restore();
+        }
+
+        // HUD Fragment Counter Banner
+        ctx.fillStyle = 'rgba(29, 25, 20, 0.9)';
+        ctx.strokeStyle = '#c89d47';
+        ctx.fillRect(20, 18, 205, 38);
+        ctx.strokeRect(20, 18, 205, 38);
+        ctx.fillStyle = '#efe2c4';
+        ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(collected ? 'Fragments: 2 / 2  (Open Map [M])' : 'Fragments: 1 / 2', 32, 41);
+      } else if (scene === 1) {
+        // Scene 2: Parchment map crossing lines
+        const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, 30, w * 0.5, h * 0.5, w * 0.65);
+        grad.addColorStop(0, '#f4e8cb');
+        grad.addColorStop(1, '#d6bf8f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#5c4028';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(14, 14, w - 28, h - 28);
+
+        // Landmarks
+        const statueX = 180;
+        const statueY = 135;
+        const banyanX = 480;
+        const banyanY = 255;
+        const crossX = banyanX;
+        const crossY = statueY;
+
+        // Sun Statue Icon
+        ctx.fillStyle = '#8e6722';
+        ctx.beginPath();
+        ctx.arc(statueX, statueY, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#241b13';
+        ctx.font = 'bold 13px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Sun Statue', statueX, statueY + 30);
+
+        // Banyan Icon
+        ctx.fillStyle = '#4a5838';
+        ctx.beginPath();
+        ctx.arc(banyanX, banyanY, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#241b13';
+        ctx.fillText('Sacred Banyan', banyanX, banyanY + 30);
+
+        // Animated dashed bearing 1 (Due East)
+        const p1 = Math.min(1, Math.max(0, (localT - 0.3) / 1.3));
+        ctx.strokeStyle = '#8f3427';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(statueX + 18, statueY);
+        ctx.lineTo(statueX + 18 + (crossX - statueX - 18) * p1, crossY);
+        ctx.stroke();
+
+        // Animated dashed bearing 2 (3 paces North)
+        const p2 = Math.min(1, Math.max(0, (localT - 1.5) / 1.2));
+        ctx.beginPath();
+        ctx.moveTo(banyanX, banyanY - 18);
+        ctx.lineTo(crossX, banyanY - 18 - (banyanY - 18 - crossY) * p2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#493120';
+        ctx.font = 'italic 13px Georgia, serif';
+        if (p1 > 0.4) ctx.fillText('Due East', (statueX + crossX) * 0.5, statueY - 10);
+        if (p2 > 0.4) ctx.fillText('3 paces N', banyanX + 46, (banyanY + crossY) * 0.5);
+
+        // Intersection Callout
+        if (localT >= 2.7) {
+          const ring = 18 + Math.sin(localT * 8) * 3;
+          ctx.strokeStyle = '#8f3427';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(crossX, crossY, ring, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#1d1b18';
+          ctx.beginPath();
+          ctx.roundRect(crossX + 24, crossY - 18, 175, 32, 5);
+          ctx.fill();
+          ctx.fillStyle = '#dfb65d';
+          ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('Lines cross -> Dig here!', crossX + 34, crossY + 2);
+        }
+      } else {
+        // Scene 3: Walk to dirt mound, dig, uncover relic
+        const moundX = 450;
+        const moundY = 185;
+        const walkPct = Math.min(1, localT / 1.1);
+        const ex = 230 + (moundX - 42 - 230) * walkPct;
+        const ey = 185;
+        const digging = localT >= 1.7 && localT < 3.1;
+        const found = localT >= 3.1;
+
+        // Dirt mound / dug pit
+        ctx.save();
+        ctx.translate(moundX, moundY);
+        ctx.fillStyle = found || digging ? '#4a3520' : 'rgba(109, 76, 51, 0.7)';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 22, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3b2816';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Explorer
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.scale(1.45, 1.45);
+        demoExplorer.animTime = localT * 1.4;
+        demoExplorer.facing = 'right';
+        demoExplorer.isMoving = walkPct < 1;
+        demoExplorer.state = found ? 'discovery' : digging ? 'dig' : walkPct < 1 ? 'walk' : 'idle';
+        demoExplorer.draw(ctx, '#dfb65d');
+        ctx.restore();
+
+        if (walkPct >= 0.95 && localT < 1.85) {
+          ctx.save();
+          ctx.translate(moundX, moundY - 38);
+          ctx.fillStyle = '#8e6722';
+          ctx.strokeStyle = '#f2d080';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-52, -14, 104, 26, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#19120a';
+          ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('DIG [Space]', 0, 4);
+          ctx.restore();
+        }
+
+        if (digging) {
+          const pct = (localT - 1.7) / 1.4;
+          ctx.fillStyle = 'rgba(29, 25, 20, 0.9)';
+          ctx.fillRect(ex - 36, ey - 62, 72, 12);
+          ctx.fillStyle = '#dfb65d';
+          ctx.fillRect(ex - 33, ey - 59, 66 * pct, 6);
+        }
+
+        if (found) {
+          ctx.fillStyle = 'rgba(29, 25, 20, 0.9)';
+          ctx.strokeStyle = '#dfb65d';
+          ctx.fillRect(w * 0.5 - 165, 22, 330, 38);
+          ctx.strokeRect(w * 0.5 - 165, 22, 330, 38);
+          ctx.fillStyle = '#dfb65d';
+          ctx.font = 'bold 14px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Relic Uncovered! Level Complete!', w * 0.5, 46);
+        }
+      }
     }
 
     drawLandmarkSprite(ctx, x, y, lm, t) {

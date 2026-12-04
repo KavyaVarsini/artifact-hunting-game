@@ -10,6 +10,7 @@
     unlockedLevel: 1,
     bestTotalScore: 0,
     bestCampaignTime: null,
+    hasSeenDemo: false,
     levels: {
       1: { completed: false, stars: 0, bestScore: 0, bestTime: null, bonusCount: 0 },
       2: { completed: false, stars: 0, bestScore: 0, bestTime: null, bonusCount: 0 },
@@ -123,6 +124,17 @@
 
     getTotalBonusBest() {
       return [1, 2, 3, 4].reduce((acc, id) => acc + (this.data.levels[id].bonusCount || 0), 0);
+    }
+
+    hasSeenDemo() {
+      return Boolean(this.data.hasSeenDemo);
+    }
+
+    markDemoSeen() {
+      if (!this.data.hasSeenDemo) {
+        this.data.hasSeenDemo = true;
+        this.save();
+      }
     }
 
     resetAll() {

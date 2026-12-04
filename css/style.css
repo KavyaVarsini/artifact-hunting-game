@@ -707,6 +707,56 @@ button {
   line-height: 1.4;
 }
 
+/* Quick Demo Walkthrough */
+
+.demo-steps-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.demo-step-pill {
+  padding: 8px 10px;
+  background: rgba(255, 250, 238, 0.55);
+  color: var(--ink-muted);
+  border: 1px solid var(--parchment-dark);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.demo-step-pill.active {
+  background: var(--charcoal-soft);
+  color: var(--parchment);
+  border-color: var(--dusty-gold);
+}
+
+.demo-canvas-wrap {
+  border: 2px solid var(--warm-brown);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #1c281d;
+}
+
+#demo-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.demo-caption {
+  margin-top: 10px;
+  padding: 9px 12px;
+  background: rgba(255, 249, 234, 0.72);
+  border-left: 3px solid var(--dusty-gold);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 /* Level Selection */
 
 .level-cards-grid {
@@ -1409,6 +1459,7 @@ button {
   }
 
   .howto-grid,
+  .demo-steps-bar,
   .level-cards-grid,
   .summary-grid,
   .victory-artifacts-row {
